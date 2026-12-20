@@ -136,7 +136,7 @@ local function readOffer()
     local f=updateFile("F6.offer","r")
     if not f then return end
     local v=tonumber(f:read("*l"));f:close()
-    if v and v>1 and v<1000000 and v%1==0 then return v end
+    if v and v>2 and v<1000000 and v%1==0 then return v end
 end
 local function draw()
     if not open then return end
@@ -488,15 +488,17 @@ local lastPaintCheck = ""
 -- Only the local bike's procedural windscreen. No persistent component handles.
 local screenState={}
 local function fittedGlass(owners)
+    if selected==1 and not next(screenState) then return end
     local slot=current==1 and 15 or 54
-    for _,c in ipairs(FindAllOf("ProceduralMeshComponent") or {}) do
+    local function process(c)
         if valid(c) then
             local owner=c:GetOwner()
             local name=valid(owner) and owner:GetFullName()
             local pair=owners[name]
             if pair and c:GetNumMaterials()==1 then
                 local mat=c:GetMaterial(0)
-                if valid(mat) and mat:GetFullName():lower():find("mid_m_ft_windscreen_",1,true) then
+                local materialName=valid(mat) and mat:GetFullName():lower() or ""
+                if materialName:find("mid_m_ft_windscreen_",1,true) or materialName:match("/glass/m_ft_windscreen%.m_ft_windscreen$") then
                     local body=pair[2]
                     local key=name.."@"..tostring(id(body))
                     local state=screenState[key]
@@ -510,6 +512,9 @@ local function fittedGlass(owners)
                     end
                     if selected~=1 then
                         local active=body:GetMaterial(slot)
+                        if not valid(active) then return end
+                        local section=safe(function() return c:IsMeshSectionVisible(0) end)
+                        if state and not c:IsVisible() and not section and id(active)==id(mat) then return end
                         if not state then
                             local path=active:GetFullName():match("^[^ ]+ (.+)$")
                             state={slot=slot,path=path,visible=c:IsVisible(),section=safe(function()return c:IsMeshSectionVisible(0) end)}
@@ -518,13 +523,14 @@ local function fittedGlass(owners)
                         if id(active)~=id(mat) then body:SetMaterial(slot,mat) end
                         assert(id(body:GetMaterial(slot))==id(mat),"Tint assignment failed")
                         if c:IsVisible() then c:SetVisibility(false,false) end
-                        if state.section then c:SetMeshSectionVisible(0,false) end
+                        if section then c:SetMeshSectionVisible(0,false) end
                         log("Fitted screen "..slot.." procedural visible="..tostring(c:IsVisible()))
                     end
                 end
             end
         end
     end
+    for _,c in ipairs(FindAllOf("ProceduralMeshComponent") or {}) do process(c) end
 end
 local function apply()
     local world=safe(helpers.GetWorld)
@@ -622,13 +628,16 @@ local function apply()
             local ok,why=pcall(tailColor,pair[2])
             if not ok and not failed[mark] then log("Tail material: "..tostring(why)) end
         end
+        -- The game may create or rebuild the screen after the mesh swap.
+        if selected~=1 or next(screenState) then
+            local glassOK,detail=pcall(fittedGlass,owners)
+            if not glassOK and not failed[mark] then log("Screen update "..tostring(detail)) end
+        end
         if #changes>0 or applied~=selected or not failed[mark] then
             for _,pair in pairs(owners) do
                 local ok,why=pcall(fitBeam,pair[1],pair[2])
                 if not ok then log("Kept default beam mount: "..tostring(why)) end
             end
-            local glassOK,detail=pcall(fittedGlass,owners)
-            if not glassOK then log("Screen update "..tostring(detail)) end
             local good,why=pcall(panels,owners)
             if not good then log("Panel update: "..tostring(why)) end
             failed[mark]=true
@@ -726,7 +735,7 @@ LoopAsync(1250,function()
     end
     return false
 end)
-log("Ready v1   F6 / model select")
+log("Ready v2   F6 / model select")
 
 
 
