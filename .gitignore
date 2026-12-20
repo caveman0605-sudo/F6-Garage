@@ -1,0 +1,11 @@
+dist/
+publisher.local
+*.log
+*.zip
+*.dll
+*.exe
+*.pfx
+*.key
+*.ucas
+*.utoc
+*.pak
