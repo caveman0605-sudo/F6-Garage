@@ -29,6 +29,9 @@ if (!$Resume) {
 $m=CheckManifest $folder $Version
 foreach ($f in $m.files) {if ((FileHash "$folder/$($f.name)") -ne $f.sha256) {throw 'Staged files changed. Rebuild.'}}
 if ((FileHash "$folder/main.lua") -ne (FileHash "$source/Menu/main.lua")) {throw 'Menu differs from build.'}
+foreach ($file in @("F6-Garage-Setup-$tag.exe","F6-Garage-$tag.zip")) {
+    if ((Get-Content -LiteralPath "$release/SHA256SUMS.txt") -notcontains "$(FileHash "$release/$file")  $file") {throw "Rebuild required for $file"}
+}
 if ($BuildOnly) {return}
 $gh=if (Test-Path "$source/../F6-tools/gh.exe") {"$source/../F6-tools/gh.exe"} else {(Get-Command gh.exe).Source}
 function GitHub {
@@ -53,7 +56,7 @@ if ($LASTEXITCODE) {GitHub api user/repos -X POST -f name=F6-Garage -F private=f
 $branch=GitHub api $api --jq .default_branch
 $head=GitHub api "$api/commits/$branch" --jq .sha
 $baseTree=GitHub api "$api/git/commits/$head" --jq .tree.sha
-$allowed=@('README.md','Publish.cmd','Menu/main.lua','.gitignore','.gitattributes','Publisher/Release.ps1','Publisher/Build.ps1','Publisher/Signing.ps1','Player/Common.ps1','Player/Launcher.ps1','Player/public.xml','Player/Install.cmd','Player/Play.cmd','Player/Restore.cmd')
+$allowed=@('README.md','Publish.cmd','Menu/main.lua','.gitignore','.gitattributes','Publisher/Release.ps1','Publisher/Build.ps1','Publisher/Signing.ps1','Publisher/Setup.cs','Player/Common.ps1','Player/Launcher.ps1','Player/public.xml','Player/Install.cmd','Player/Play.cmd','Player/Restore.cmd')
 $tree=foreach ($n in $allowed) {
     $content=[IO.File]::ReadAllText("$source/$n")
     if ($content -match '(?i)[A-Z]:[\\/]Users[\\/]|gh[pousr]_[a-zA-Z0-9]{20}|<D>[a-z0-9+/]{12}|-----BEGIN [A-Z ]*PRIVATE KEY-----') {throw "Review $n before publishing"}
@@ -64,10 +67,10 @@ $payload="$release/tree.json"
 $treeSHA=GitHub api "$api/git/trees" --input $payload --jq .sha
 $commit=GitHub api "$api/git/commits" -f "message=F6 Garage $tag" -f "tree=$treeSHA" -f "parents[]=$head" --jq .sha
 GitHub api "$api/git/refs/heads/$branch" -X PATCH -f "sha=$commit" --silent
-$assets=@("$release/F6-Garage-$tag.zip","$release/SHA256SUMS.txt","$folder/manifest.json","$folder/manifest.sig")
+$assets=@("$release/F6-Garage-Setup-$tag.exe","$release/F6-Garage-$tag.zip","$release/SHA256SUMS.txt","$folder/manifest.json","$folder/manifest.sig")
 foreach ($f in $m.files) {$assets+="$folder/$($f.name)"}
 $noteFile="$release/notes.txt"
-[IO.File]::WriteAllText($noteFile,$Notes+[Environment]::NewLine+[Environment]::NewLine+"Download F6-Garage-$tag.zip for installation. The other assets are for the updater. Requires UE4SS and Full Throttle. Discord @jitlip",$utf8)
+[IO.File]::WriteAllText($noteFile,$Notes+[Environment]::NewLine+[Environment]::NewLine+"Download **[F6-Garage-Setup-$tag.exe](https://github.com/$Repo/releases/download/$tag/F6-Garage-Setup-$tag.exe)** and close Full Throttle. Confirm the game folder and click Install F6 Garage. Run the same installer to uninstall. Setup downloads the official UE4SS v4.0.0 runtime from GitHub and checks its SHA-256. You need your own copy of Full Throttle. The ZIP is for manual installation, and the individual assets are for updates. Discord @jitlip",$utf8)
 GitHub release create $tag --repo $Repo --draft --target $commit --title "F6 Garage $tag" --notes-file $noteFile @assets
 $count=GitHub release view $tag --repo $Repo --json assets --jq '.assets | length'
 if ([int]$count -ne $assets.Count) {throw 'Draft missing assets. Inspect it before publishing.'}

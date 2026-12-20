@@ -12,10 +12,24 @@ F6 Garage switches between stock and custom motorcycles in Full Throttle on Wind
 
 The selected garage bike supplies physics, sound and progression. Use in single player. This is an unofficial mod for the tested Windows 0.1.14 build. A different base package will stop installation.
 
-## Install
+## Install on Windows
+
+1. Close Full Throttle. From [the latest release](https://github.com/caveman0605-sudo/F6-Garage/releases/latest), download **F6-Garage-Setup-vN.exe**. N is the release number. You need your own game installation.
+2. Double-click the installer. Check the detected folder, or use **Browse** to select FullThrottle.exe. Click **Install F6 Garage**. Setup needs internet access and write access to the game directory.
+3. Launch **F6 Garage** from the desktop and press **F6** in the garage. Without the shortcut, use F6Garage/Play.cmd.
+
+To uninstall, close the game and run the same installer again. Confirm the game folder and click **Uninstall**. Setup backs up changed files in F6Backups. It leaves backups, logs and shared runtime files used by other mods. Keep your own backups of existing mods. Never run two installers at once.
+
+### What setup does
+
+[Setup.cs](Publisher/Setup.cs) contains the installer and uninstaller. It looks in common game locations, including Downloads and Steam, and checks for an existing F6 Garage shortcut. It verifies the base game package, checks the signed mod files and downloads [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0). It verifies the official archive against SHA-256 251ad0d1381a241750e036f5918cbf2b5d7ec58ebc608cb2dd09d459d0c81e45. It installs the loader, license, backend, UEHelpers and settings, enables FTGarage, sets HookInitGameState to 0 and bForceGUObjectArrayForIteration to true. A different existing proxy or runtime stops installation. Review the conflict instead of deleting shared files.
+
+Setup contains the release ZIP as a resource. It contains no original game packages or bundled DLLs. The installer is not Authenticode signed. Review [the build script](Publisher/Build.ps1) and check the installer against SHA256SUMS.txt before running it. The Windows .NET Framework compiler can build it from source with the matching release ZIP and Player/public.xml as resources. New launcher features require rerunning setup. Routine bike and menu updates use Play.cmd.
+
+## Manual ZIP installation
 
 1. Close the game and back up existing mods. Download the **F6-Garage-vN.zip** asset from [Releases](https://github.com/caveman0605-sudo/F6-Garage/releases). Compare its SHA-256 with SHA256SUMS.txt using Get-FileHash in PowerShell.
-2. Existing F6 Garage players can keep their loader. For a fresh install, get the matching [UE4SS runtime](https://github.com/UE4SS-RE/RE-UE4SS/releases) separately. The tested setup uses dwmapi.dll and ue4ss under FullThrottle/Binaries/Win64. Set HookInitGameState = 0 in UE4SS-settings.ini and enable FTGarage : 1 in ue4ss/Mods/mods.txt. Preserve other entries. The menu requires the UEHelpers module. Do not stack proxy DLLs or overwrite your existing loader.
+2. Existing F6 Garage players can keep their loader. For a fresh install, get the matching [UE4SS runtime](https://github.com/UE4SS-RE/RE-UE4SS/releases) separately. The tested setup uses dwmapi.dll and ue4ss under FullThrottle/Binaries/Win64. Set HookInitGameState = 0 and bForceGUObjectArrayForIteration = true in UE4SS-settings.ini and enable FTGarage : 1 in ue4ss/Mods/mods.txt. Preserve other entries. The menu requires the UEHelpers module. Do not stack proxy DLLs or overwrite your existing loader.
 3. Put the **F6Garage** folder next to FullThrottle.exe. Run **Install.cmd** once. If Windows blocks downloaded scripts, review the scripts and their source before deciding whether to allow them. No administrator access is required in a user-writable install.
 4. Use **Play.cmd** inside F6Garage for update prompts. The ordinary game shortcut still works offline without checks. Keep the launcher open if you plan to accept an update in F6.
 

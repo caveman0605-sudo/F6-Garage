@@ -28,5 +28,15 @@ $null=CheckManifest $folder $Version
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip="$release/F6-Garage-v$Version.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($folder,$zip,[IO.Compression.CompressionLevel]::Optimal,$true)
-[IO.File]::WriteAllText("$release/SHA256SUMS.txt",((FileHash $zip)+"  F6-Garage-v$Version.zip"))
+
+$compiler=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$setup="$release/F6-Garage-Setup-v$Version.exe"
+$zipPath=[IO.Path]::GetFullPath($zip)
+$setupPath=[IO.Path]::GetFullPath($setup)
+$pubPath=[IO.Path]::GetFullPath("$source/Player/public.xml")
+$codePath=[IO.Path]::GetFullPath("$source/Publisher/Setup.cs")
+& $compiler /nologo /target:winexe "/out:$setupPath" /r:System.Web.Extensions.dll /r:System.IO.Compression.dll "/resource:$zipPath,Garage.zip" "/resource:$pubPath,public.xml" $codePath
+if ($LASTEXITCODE -ne 0) {throw 'Setup build failed.'}
+$checks=@("$((FileHash $zip))  F6-Garage-v$Version.zip","$((FileHash $setup))  F6-Garage-Setup-v$Version.exe")
+[IO.File]::WriteAllLines("$release/SHA256SUMS.txt",$checks)
 Write-Host "Verified v$Version in $release"

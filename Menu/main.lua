@@ -136,7 +136,7 @@ local function readOffer()
     local f=updateFile("F6.offer","r")
     if not f then return end
     local v=tonumber(f:read("*l"));f:close()
-    if v and v>36 and v<1000000 and v%1==0 then return v end
+    if v and v>1 and v<1000000 and v%1==0 then return v end
 end
 local function draw()
     if not open then return end
@@ -726,7 +726,7 @@ LoopAsync(1250,function()
     end
     return false
 end)
-log("Ready v36   F6 / model select")
+log("Ready v1   F6 / model select")
 
 
 
